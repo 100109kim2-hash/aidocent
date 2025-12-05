@@ -1,5 +1,7 @@
 // museum-docent-frontend/api/chat.js
-import OpenAI from "openai";
+// Vercel Node Serverless Function (CommonJS 버전)
+
+const OpenAI = require("openai");
 
 const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY, // Vercel 환경변수에서 불러옴
@@ -59,7 +61,7 @@ const systemPrompt = `
 - 별표(*) 문자는 사용하지 마.
 `;
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   if (req.method !== "POST") {
     res.status(405).json({ success: false, message: "POST만 지원합니다." });
     return;
@@ -135,4 +137,4 @@ ${url}
       error: error.message,
     });
   }
-}
+};
