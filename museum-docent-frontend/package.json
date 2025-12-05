@@ -6,6 +6,6 @@
     "build": "echo \"no build step\""
   },
   "dependencies": {
-    "openai": "^4.67.0"
+    "openai": "^4.104.0"
   }
 }
