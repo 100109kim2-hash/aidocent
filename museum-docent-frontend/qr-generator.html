@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR 코드 생성기</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 3rem;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 1rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 1.2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            margin-top: 1rem;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #qrcodeResult {
+            margin-top: 2rem;
+            text-align: center;
+            display: none;
+        }
+
+        #qrcodeResult.show {
+            display: block;
+        }
+
+        #qrcodeCanvas {
+            margin: 1rem auto;
+            border: 3px solid #667eea;
+            border-radius: 10px;
+        }
+
+        .download-btn {
+            background: #28a745;
+            margin-top: 1rem;
+        }
+
+        .download-btn:hover {
+            background: #218838;
+        }
+
+        .info {
+            background: #e7f3ff;
+            border-left: 4px solid #667eea;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            border-radius: 5px;
+        }
+
+        .info h3 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .info p {
+            color: #666;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 AI 도슨트 QR 코드 생성기</h1>
+
+        <div class="input-group">
+            <label for="websiteUrl">웹사이트 URL</label>
+            <input 
+                type="url" 
+                id="websiteUrl" 
+                placeholder="https://your-site.netlify.app"
+                value="https://your-site.netlify.app"
+            >
+        </div>
+
+        <div class="input-group">
+            <label for="artifactId">유물 선택 (선택사항)</label>
+            <select id="artifactId">
+                <option value="">전체 선택 화면</option>
+                <option value="101">청자 상감 운학문 매병</option>
+                <option value="102">금관</option>
+                <option value="103">반가사유상</option>
+            </select>
+        </div>
+
+        <button onclick="generateQRCode()">QR 코드 생성</button>
+
+        <div id="qrcodeResult">
+            <h3 style="color: #667eea; margin-bottom: 1rem;">생성된 QR 코드</h3>
+            <canvas id="qrcodeCanvas"></canvas>
+            <p id="finalUrl" style="color: #666; margin: 1rem 0; word-break: break-all;"></p>
+            <button class="download-btn" onclick="downloadQRCode()">📥 QR 코드 다운로드</button>
+        </div>
+
+        <div class="info">
+            <h3>📋 사용 방법</h3>
+            <p>
+                1. 배포한 웹사이트 URL을 입력하세요<br>
+                2. 특정 유물로 바로 연결하려면 유물을 선택하세요<br>
+                3. "QR 코드 생성" 버튼을 클릭하세요<br>
+                4. 생성된 QR 코드를 다운로드하여 인쇄하세요<br>
+                5. 박물관 유물 옆에 부착하세요!
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script>
+        let qrcode = null;
+
+        function generateQRCode() {
+            const websiteUrl = document.getElementById('websiteUrl').value;
+            const artifactId = document.getElementById('artifactId').value;
+
+            if (!websiteUrl) {
+                alert('웹사이트 URL을 입력해주세요!');
+                return;
+            }
+
+            // URL 생성
+            let finalUrl = websiteUrl;
+            if (artifactId) {
+                finalUrl += `?artifact=${artifactId}`;
+            }
+
+            // 이전 QR 코드 제거
+            const canvas = document.getElementById('qrcodeCanvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 새 QR 코드 생성
+            generateQROnCanvas(finalUrl);
+
+            // 결과 표시
+            document.getElementById('finalUrl').textContent = `URL: ${finalUrl}`;
+            document.getElementById('qrcodeResult').classList.add('show');
+        }
+
+        function generateQROnCanvas(text) {
+            const canvas = document.getElementById('qrcodeCanvas');
+            const size = 300;
+            canvas.width = size;
+            canvas.height = size;
+
+            // QR 코드 생성 (간단한 버전)
+            QRCode.toCanvas(canvas, text, {
+                width: size,
+                margin: 2,
+                color: {
+                    dark: '#000000',
+                    light: '#FFFFFF'
+                }
+            }, function(error) {
+                if (error) {
+                    console.error(error);
+                    alert('QR 코드 생성에 실패했습니다.');
+                }
+            });
+        }
+
+        function downloadQRCode() {
+            const canvas = document.getElementById('qrcodeCanvas');
+            const link = document.createElement('a');
+            const artifactId = document.getElementById('artifactId').value;
+            const filename = artifactId ? 
+                `museum_qr_artifact_${artifactId}.png` : 
+                'museum_qr_main.png';
+
+            link.download = filename;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // 대체 QR 코드 라이브러리 로드
+        if (typeof QRCode === 'undefined') {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js';
+            document.head.appendChild(script);
+        }
+    </script>
+</body>
+</html>
