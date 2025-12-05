@@ -1,5 +1,11 @@
 {
+  "name": "museum-docent-frontend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "echo \"no build step\""
+  },
   "dependencies": {
-    "openai": "^6.9.1"
+    "openai": "^4.67.0"
   }
 }
